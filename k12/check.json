@@ -1,0 +1,19 @@
+{
+  "tests": [
+    [
+      "node",
+      "--test",
+      "--test-name-pattern=application",
+      "test.cjs"
+    ]
+  ],
+  "locks": [
+    "package-lock.json"
+  ],
+  "migration_check": [
+    "node",
+    "--test",
+    "--test-name-pattern=migration",
+    "test.cjs"
+  ]
+}

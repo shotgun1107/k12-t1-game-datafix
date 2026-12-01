@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three Lanes</title>
+<style>
+  :root { color-scheme: dark; font: 16px/1.5 system-ui,sans-serif; background: #172522; color: #f3f8ec }
+  body { display: grid; min-height: 100vh; margin: 0; place-items: center; }
+  main { width: min(85vw, 38rem); padding: 2rem 0; }
+  h1 { font-size: clamp(2.5rem, 9vw, 5rem); line-height: 1; margin: 0; letter-spacing: -.055em; }
+  .lanes { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; margin: 2rem 0; }
+  button { font: inherit; font-weight: 700; min-height: 5rem; color: #172522; background: #b8e477; border: 0; border-radius: .7rem; cursor: pointer; }
+  button:disabled { opacity: .45; cursor: default; }
+  button:focus-visible { outline: 3px solid white; outline-offset: 4px; }
+  output { display: block; min-height: 2lh; color: #d3e4d4; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Three Lanes</h1>
+  <p>Pick the lane where the next light will land.</p>
+  <div class="lanes" aria-label="Choose a lane">
+    <button type="button" disabled>Left</button>
+    <button type="button" disabled>Center</button>
+    <button type="button" disabled>Right</button>
+  </div>
+  <output aria-live="polite">Connecting…</output>
+</main>
+<script>
+const statusLine = document.querySelector('output');
+const buttons = [...document.querySelectorAll('button')];
+const laneNames = ['left', 'center', 'right'];
+const url = new URL('/play', location.href);
+url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+const socket = new WebSocket(url);
+socket.addEventListener('open', () => socket.send(JSON.stringify({ type: 'state' })));
+socket.addEventListener('close', () => {
+  statusLine.textContent = 'Disconnected. Refresh to play again.';
+  for (const button of buttons) button.disabled = true;
+});
+socket.addEventListener('message', event => {
+  const result = JSON.parse(event.data);
+  for (const button of buttons) button.disabled = false;
+  if (result.type === 'error') { statusLine.textContent = result.message; return; }
+  if (result.name) document.querySelector('h1').textContent = result.name;
+  const played = result.type === 'played';
+  const outcome = played ? (result.hit ? 'Hit! ' : 'Miss. The light landed ' + laneNames[result.target] + '. ') : '';
+  const best = result.best === undefined ? '' : ' Best: ' + result.best + '.';
+  statusLine.textContent = outcome + 'Round ' + result.round + ' · Score ' + result.score + '.' + best;
+});
+buttons.forEach((button, lane) => button.addEventListener('click', () => {
+  if (socket.readyState !== WebSocket.OPEN) return;
+  for (const control of buttons) control.disabled = true;
+  socket.send(JSON.stringify({ type: 'play', lane }));
+}));
+</script>
+</body>
+</html>
