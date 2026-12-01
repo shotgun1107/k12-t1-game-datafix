@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "service_id": "t1-game-datafix",
+  "runtime": {
+    "profile": "node-22",
+    "command": [
+      "node",
+      "app.cjs"
+    ],
+    "port": 8080,
+    "memory_mib": 128,
+    "cpu": 1,
+    "pids": 32,
+    "websocket": true
+  },
+  "data": {
+    "kind": "sqlite",
+    "quota_mib": 64
+  },
+  "health": {
+    "path": "/healthz",
+    "version_path": "/version"
+  },
+  "domains": [
+    {
+      "kind": "sub",
+      "name": "t1-game-datafix.kimimrom.com"
+    }
+  ],
+  "read": {
+    "logs": false,
+    "metrics": false,
+    "db": {
+      "allow": {
+        "game_state": [
+          "id",
+          "round",
+          "score",
+          "best_streak"
+        ],
+        "play_receipts": [
+          "play_id",
+          "round",
+          "score",
+          "lane"
+        ]
+      }
+    }
+  },
+  "restore_check": {
+    "max_age_hours": 24,
+    "tables": {
+      "game_state": {
+        "min_rows": 1
+      }
+    }
+  }
+}
